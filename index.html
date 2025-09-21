@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>First Person Test</title>
+<style>
+body { margin:0; overflow:hidden; }
+canvas { display:block; }
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+// ==================== Scene Setup ====================
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff); // white room
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 100);
+camera.position.set(0,1.8,0); // spawn height
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// ==================== Lighting ====================
+const ambient = new THREE.AmbientLight(0xffffff, 1);
+scene.add(ambient);
+
+// ==================== Player ====================
+const player = {
+  speed:0.2,
+  position: new THREE.Vector3(0,1.8,0),
+};
+
+// ==================== Camera Rotation ====================
+let pitch=0, yaw=0;
+let isMouseLocked=false;
+document.addEventListener('click',()=>{
+  if(!isMouseLocked){
+    renderer.domElement.requestPointerLock();
+    isMouseLocked=true;
+  }
+});
+document.addEventListener('mousemove', e=>{
+  if(isMouseLocked){
+    yaw -= e.movementX*0.002;
+    pitch -= e.movementY*0.002;
+    pitch=Math.max(Math.min(pitch, Math.PI/2), -Math.PI/2);
+  }
+});
+
+// ==================== Movement ====================
+let move={forward:false,backward:false,left:false,right:false};
+document.addEventListener('keydown', e=>{
+  if(e.code==='KeyW') move.forward=true;
+  if(e.code==='KeyS') move.backward=true;
+  if(e.code==='KeyA') move.left=true;
+  if(e.code==='KeyD') move.right=true;
+});
+document.addEventListener('keyup', e=>{
+  if(e.code==='KeyW') move.forward=false;
+  if(e.code==='KeyS') move.backward=false;
+  if(e.code==='KeyA') move.left=false;
+  if(e.code==='KeyD') move.right=false;
+});
+
+// ==================== Movement Relative to Camera ====================
+function getForwardVector(){
+  const vector = new THREE.Vector3(0,0,-1);
+  vector.applyAxisAngle(new THREE.Vector3(0,1,0), yaw);
+  return vector;
+}
+function getRightVector(){
+  const vector = new THREE.Vector3(1,0,0);
+  vector.applyAxisAngle(new THREE.Vector3(0,1,0), yaw);
+  return vector;
+}
+
+// ==================== Animate Loop ====================
+function animate(){
+  requestAnimationFrame(animate);
+
+  // Move player relative to camera
+  const forward = getForwardVector();
+  const right = getRightVector();
+  if(move.forward) camera.position.add(forward.clone().multiplyScalar(player.speed));
+  if(move.backward) camera.position.add(forward.clone().multiplyScalar(-player.speed));
+  if(move.left) camera.position.add(right.clone().multiplyScalar(-player.speed));
+  if(move.right) camera.position.add(right.clone().multiplyScalar(player.speed));
+
+  // Update camera rotation
+  camera.rotation.x = pitch;
+  camera.rotation.y = yaw;
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
